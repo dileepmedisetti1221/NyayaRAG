@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NyayaRAG — Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<!-- ═══════════════════════════════════════════════════════════
+     CONFIG LOADER — Loads environment variables safely
+     For development: Copy config.local.example.js → config.local.js
+     For GitHub Pages: Secrets are injected via GitHub Actions
+     ═══════════════════════════════════════════════════════════ -->
+<script src="config.js"></script>
+<!-- Optional local overrides (ignored by Git) -->
+<script src="config.local.js" onload="console.log('✓ Local config loaded')" onerror="console.log('ℹ config.local.js not found - using defaults')"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+
+<style>
+:root {
+  --ink:#080f1a; --navy:#0f1d2e; --steel:#1e3a56; --steel2:#2a5080;
+  --gold:#c9a84c; --gold2:#e8c97a; --gold3:rgba(201,168,76,0.12);
+  --cream:#f5f0e8; --mist:#e8edf5; --white:#fff;
+  --muted:#5e7a96; --border:rgba(255,255,255,0.07);
+  --danger:#e05b5b; --success:#4ade80;
+  --glow:0 0 40px rgba(201,168,76,0.15);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;font-family:'Outfit',sans-serif}
+
+body{
+  background:var(--ink);
+  display:flex;
+  min-height:100vh;
+  overflow:hidden;
+  position:relative;
+}
+
+/* ── Animated background ── */
+.bg-canvas{
+  position:fixed;inset:0;z-index:0;
+  background:
+    radial-gradient(ellipse 80% 60% at 10% 90%, rgba(201,168,76,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 80% at 90% 10%, rgba(30,58,86,0.5) 0%, transparent 60%),
+    var(--ink);
+}
+.bg-grid{
+  position:fixed;inset:0;z-index:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+  background-size:60px 60px;
+  mask-image:radial-gradient(ellipse 70% 70% at 50% 50%, black, transparent);
+}
+.bg-orb{
+  position:fixed;border-radius:50%;filter:blur(80px);pointer-events:none;
+}
+.orb1{width:600px;height:600px;background:rgba(201,168,76,0.04);top:-200px;right:-200px;animation:drift 20s ease-in-out infinite alternate;}
+.orb2{width:400px;height:400px;background:rgba(30,58,86,0.3);bottom:-100px;left:-100px;animation:drift 15s ease-in-out infinite alternate-reverse;}
+@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(30px,20px) scale(1.1)}}
+
+/* ── Left panel ── */
+.panel-left{
+  flex:1;position:relative;z-index:1;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  padding:60px 80px;
+  border-right:1px solid var(--border);
+  overflow:hidden;
+}
+
+.scales-wrap{
+  position:relative;margin-bottom:48px;
+}
+.scales-svg{
+  width:96px;height:96px;
+  filter:drop-shadow(0 0 20px rgba(201,168,76,0.25));
+  animation:float 4s ease-in-out infinite;
+}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+
+.ring{
+  position:absolute;border-radius:50%;border:1px solid rgba(201,168,76,0.15);
+  top:50%;left:50%;transform:translate(-50%,-50%);
+  animation:expand 3s ease-out infinite;
+}
+.ring:nth-child(2){width:140px;height:140px;animation-delay:0s}
+.ring:nth-child(3){width:200px;height:200px;animation-delay:0.8s;opacity:0.5}
+.ring:nth-child(4){width:280px;height:280px;animation-delay:1.6s;opacity:0.25}
+@keyframes expand{0%{opacity:0.6;transform:translate(-50%,-50%) scale(0.8)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.3)}}
+
+.brand{
+  font-family:'Cormorant Garamond',serif;
+  font-size:56px;font-weight:700;color:#fff;
+  letter-spacing:-1px;line-height:1;
+  position:relative;z-index:1;
+}
+.brand em{color:var(--gold);font-style:normal}
+
+.brand-sub{
+  font-size:11px;color:var(--muted);letter-spacing:3px;
+  text-transform:uppercase;margin-top:10px;margin-bottom:56px;
+  position:relative;z-index:1;
+}
+
+/* Animated stat counters */
+.stats-row{
+  display:flex;gap:0;border:1px solid rgba(255,255,255,0.06);
+  border-radius:16px;overflow:hidden;
+  width:100%;max-width:420px;
+  position:relative;z-index:1;
+}
+.stat{
+  flex:1;padding:20px 16px;text-align:center;
+  border-right:1px solid rgba(255,255,255,0.06);
+  background:rgba(255,255,255,0.02);
+  transition:background 0.2s;
+}
+.stat:last-child{border-right:none}
+.stat:hover{background:rgba(201,168,76,0.06)}
+.stat-n{
+  font-family:'Cormorant Garamond',serif;
+  font-size:32px;font-weight:700;color:var(--gold);line-height:1;
+}
+.stat-l{font-size:10px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-top:4px}
+
+.feature-chips{
+  display:flex;flex-wrap:wrap;gap:8px;margin-top:40px;
+  max-width:420px;justify-content:center;
+  position:relative;z-index:1;
+}
+.chip{
+  padding:6px 14px;border-radius:20px;
+  font-size:11px;font-weight:500;letter-spacing:0.5px;
+  border:1px solid rgba(201,168,76,0.2);
+  background:rgba(201,168,76,0.06);
+  color:var(--gold2);
+  transition:all 0.2s;
+}
+.chip:hover{background:rgba(201,168,76,0.12);transform:translateY(-1px)}
+
+/* ── Right panel ── */
+.panel-right{
+  width:480px;flex-shrink:0;
+  background:linear-gradient(180deg,#0d1929 0%,#0a1520 100%);
+  position:relative;z-index:1;
+  display:flex;flex-direction:column;justify-content:center;
+  padding:56px 48px;
+  border-left:1px solid var(--border);
+  overflow-y:auto;
+}
+
+.panel-right::before{
+  content:'';
+  position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,transparent,var(--gold),var(--gold2),var(--gold),transparent);
+}
+
+.auth-eyebrow{
+  font-size:10px;letter-spacing:3px;text-transform:uppercase;
+  color:var(--gold);margin-bottom:10px;
+}
+.auth-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:38px;font-weight:600;color:#fff;line-height:1.1;
+  margin-bottom:6px;
+}
+.auth-sub{font-size:14px;color:var(--muted);margin-bottom:40px}
+
+/* Error / Success banners */
+.alert{
+  padding:12px 16px;border-radius:10px;font-size:13px;
+  margin-bottom:20px;display:none;
+  animation:slideIn 0.25s ease;
+}
+@keyframes slideIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.alert-error{background:rgba(224,91,91,0.1);border:1px solid rgba(224,91,91,0.3);color:#fca5a5}
+.alert-success{background:rgba(74,222,128,0.08);border:1px solid rgba(74,222,128,0.25);color:#86efac}
+
+.form-group{margin-bottom:20px}
+.form-label{
+  display:block;font-size:11px;font-weight:600;
+  color:rgba(255,255,255,0.5);letter-spacing:1.5px;
+  text-transform:uppercase;margin-bottom:8px;
+}
+.input-wrap{position:relative}
+.input-icon{
+  position:absolute;left:14px;top:50%;transform:translateY(-50%);
+  font-size:15px;pointer-events:none;
+}
+.form-input{
+  width:100%;padding:13px 14px 13px 42px;
+  border:1.5px solid rgba(255,255,255,0.08);
+  border-radius:10px;
+  font-family:'Outfit',sans-serif;font-size:14px;
+  color:#fff;
+  background:rgba(255,255,255,0.04);
+  outline:none;
+  transition:all 0.2s;
+}
+.form-input::placeholder{color:rgba(255,255,255,0.2)}
+.form-input:focus{
+  border-color:var(--gold);
+  background:rgba(201,168,76,0.05);
+  box-shadow:0 0 0 3px rgba(201,168,76,0.1);
+}
+
+.row-between{display:flex;align-items:center;justify-content:space-between;margin-bottom:30px}
+.remember{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);cursor:pointer}
+.remember input{accent-color:var(--gold)}
+.forgot{font-size:12px;color:var(--muted);transition:color 0.2s}
+.forgot:hover{color:var(--gold)}
+
+.btn-login{
+  width:100%;padding:15px;border:none;border-radius:10px;
+  background:linear-gradient(135deg,var(--steel),var(--steel2));
+  color:#fff;font-family:'Outfit',sans-serif;
+  font-size:14px;font-weight:600;letter-spacing:0.5px;
+  cursor:pointer;position:relative;overflow:hidden;
+  transition:all 0.2s;
+  border:1px solid rgba(201,168,76,0.2);
+}
+.btn-login:hover{
+  background:linear-gradient(135deg,var(--steel2),#35659e);
+  box-shadow:0 8px 24px rgba(0,0,0,0.4), 0 0 0 1px rgba(201,168,76,0.3);
+  transform:translateY(-1px);
+}
+.btn-login:disabled{opacity:0.6;cursor:not-allowed;transform:none}
+.btn-shimmer{
+  position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.08),transparent);
+  transform:translateX(-100%);
+  transition:transform 0.5s;
+}
+.btn-login:hover .btn-shimmer{transform:translateX(100%)}
+
+.divider{
+  display:flex;align-items:center;gap:12px;
+  margin:24px 0;font-size:12px;color:rgba(255,255,255,0.15);
+}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:rgba(255,255,255,0.07)}
+
+.signup-cta{text-align:center;font-size:13px;color:var(--muted)}
+.signup-cta a{color:var(--gold2);font-weight:500;text-decoration:none;transition:color 0.2s}
+.signup-cta a:hover{color:var(--gold)}
+
+.version-tag{
+  position:absolute;bottom:24px;left:0;right:0;
+  text-align:center;font-size:10px;
+  color:rgba(255,255,255,0.12);letter-spacing:1px;
+}
+
+/* Loader spinner */
+.spinner{
+  display:inline-block;width:14px;height:14px;
+  border:2px solid rgba(255,255,255,0.2);
+  border-top-color:white;border-radius:50%;
+  animation:spin 0.7s linear infinite;
+  margin-right:8px;vertical-align:middle;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+@media(max-width:900px){
+  .panel-left{display:none}
+  .panel-right{width:100%}
+}
+</style>
+</head>
+<body>
+<div class="bg-canvas"></div>
+<div class="bg-grid"></div>
+<div class="bg-orb orb1"></div>
+<div class="bg-orb orb2"></div>
+
+<!-- ── LEFT ── -->
+<div class="panel-left">
+  <div class="scales-wrap">
+    <div class="ring"></div><div class="ring"></div><div class="ring"></div>
+    <svg class="scales-svg" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="48" cy="48" r="46" stroke="#c9a84c" stroke-width="1" opacity="0.3"/>
+      <line x1="48" y1="14" x2="48" y2="78" stroke="#c9a84c" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="20" y1="30" x2="76" y2="30" stroke="#c9a84c" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="26" cy="50" r="11" stroke="#c9a84c" stroke-width="1.5" fill="rgba(201,168,76,0.1)"/>
+      <circle cx="70" cy="50" r="11" stroke="#c9a84c" stroke-width="1.5" fill="rgba(201,168,76,0.1)"/>
+      <line x1="26" y1="30" x2="26" y2="39" stroke="#c9a84c" stroke-width="1.5"/>
+      <line x1="70" y1="30" x2="70" y2="39" stroke="#c9a84c" stroke-width="1.5"/>
+      <line x1="38" y1="78" x2="58" y2="78" stroke="#c9a84c" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>
+  </div>
+
+  <div class="brand">Nyaya<em>RAG</em></div>
+  <div class="brand-sub">Indian Legal Intelligence Platform</div>
+
+  <div class="stats-row">
+    <div class="stat"><div class="stat-n" data-target="511">0</div><div class="stat-l">IPC Sections</div></div>
+    <div class="stat"><div class="stat-n" data-target="46">0</div><div class="stat-l">POCSO Clauses</div></div>
+    <div class="stat"><div class="stat-n" data-target="484">0</div><div class="stat-l">CrPC Articles</div></div>
+    <div class="stat"><div class="stat-n" data-target="100">0</div><div class="stat-l">% Cited</div></div>
+  </div>
+
+  <div class="feature-chips">
+    <span class="chip">⚖️ IPC · BNS 2023</span>
+    <span class="chip">🛡️ POCSO Act</span>
+    <span class="chip">📋 CrPC / BNSS</span>
+    <span class="chip">🔍 RAG-Powered</span>
+    <span class="chip">🌐 Multilingual</span>
+    <span class="chip">⚡ Groq LLM</span>
+  </div>
+</div>
+
+<!-- ── RIGHT ── -->
+<div class="panel-right">
+  <div class="auth-eyebrow">Legal Intelligence System</div>
+  <div class="auth-title">Welcome Back</div>
+  <div class="auth-sub">Sign in to access NyayaRAG</div>
+
+  <div class="alert alert-error" id="errMsg"></div>
+  <div class="alert alert-success" id="okMsg"></div>
+
+  <div class="form-group">
+    <label class="form-label">Email Address</label>
+    <div class="input-wrap">
+      <span class="input-icon">✉️</span>
+      <input type="email" class="form-input" id="email" placeholder="you@example.com" autocomplete="email">
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label class="form-label">Password</label>
+    <div class="input-wrap">
+      <span class="input-icon">🔒</span>
+      <input type="password" class="form-input" id="password" placeholder="••••••••" autocomplete="current-password">
+    </div>
+  </div>
+
+  <div class="row-between">
+    <label class="remember">
+      <input type="checkbox" id="rememberMe"> Remember me
+    </label>
+    <a href="#" class="forgot">Forgot password?</a>
+  </div>
+
+  <button class="btn-login" id="loginBtn" onclick="handleLogin()">
+    <div class="btn-shimmer"></div>
+    Sign In to NyayaRAG
+  </button>
+
+  <div class="divider">OR</div>
+  <div class="signup-cta">New to NyayaRAG? <a href="signup.html">Create an account →</a></div>
+
+  <div class="version-tag">NyayaRAG v2.0 · Powered by Groq + Supabase</div>
+</div>
+
+<script>
+// ── Supabase init ────────────────────────────────────────────────────────────
+const { createClient } = supabase;
+const sb = createClient(CONFIG.supabase.url, CONFIG.supabase.anonKey);
+
+// ── Counter animation ────────────────────────────────────────────────────────
+document.querySelectorAll('.stat-n').forEach(el => {
+  const target = +el.dataset.target;
+  let n = 0;
+  const step = Math.ceil(target / 40);
+  const t = setInterval(() => {
+    n = Math.min(n + step, target);
+    el.textContent = n === 100 ? '100%' : n + '+';
+    if (n >= target) clearInterval(t);
+  }, 40);
+});
+
+// ── Login ────────────────────────────────────────────────────────────────────
+async function handleLogin() {
+  const email    = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const btn      = document.getElementById('loginBtn');
+  const errMsg   = document.getElementById('errMsg');
+  const okMsg    = document.getElementById('okMsg');
+
+  errMsg.style.display = 'none';
+  okMsg.style.display  = 'none';
+
+  if (!email || !password) {
+    showErr('Please enter your email and password.');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Authenticating…';
+
+  try {
+    // ── REAL Supabase auth ──
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+
+    if (error) throw error;
+
+    // Fetch user profile from 'profiles' table
+    const { data: profile } = await sb.from('profiles')
+      .select('full_name, role')
+      .eq('id', data.user.id)
+      .single();
+
+    const userName = profile?.full_name || email.split('@')[0];
+    const userRole = profile?.role || 'Legal Professional';
+
+    // Store session info
+    localStorage.setItem('nyaya_user', JSON.stringify({
+      id:    data.user.id,
+      email: data.user.email,
+      name:  userName,
+      role:  userRole,
+    }));
+
+    okMsg.textContent = '✓ Login successful! Redirecting…';
+    okMsg.style.display = 'block';
+    setTimeout(() => { window.location.href = 'index.html'; }, 1000);
+
+  } catch (err) {
+    showErr(err.message || 'Login failed. Please check your credentials.');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<div class="btn-shimmer"></div>Sign In to NyayaRAG';
+  }
+}
+
+function showErr(msg) {
+  const el = document.getElementById('errMsg');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Enter') handleLogin(); });
+</script>
+</body>
+</html>

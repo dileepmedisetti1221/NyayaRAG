@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NyayaRAG — Create Account</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<!-- ═══════════════════════════════════════════════════════════
+     CONFIG LOADER — Loads environment variables safely
+     For development: Copy config.local.example.js → config.local.js
+     For GitHub Pages: Secrets are injected via GitHub Actions
+     ═══════════════════════════════════════════════════════════ -->
+<script src="config.js"></script>
+<!-- Optional local overrides (ignored by Git) -->
+<script src="config.local.js" onload="console.log('✓ Local config loaded')" onerror="console.log('ℹ config.local.js not found - using defaults')"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+
+<style>
+:root{
+  --ink:#080f1a;--navy:#0f1d2e;--steel:#1e3a56;--steel2:#2a5080;
+  --gold:#c9a84c;--gold2:#e8c97a;
+  --white:#fff;--muted:#5e7a96;--border:rgba(255,255,255,0.07);
+  --danger:#e05b5b;--success:#4ade80;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;font-family:'Outfit',sans-serif}
+body{
+  background:var(--ink);display:flex;min-height:100vh;
+  position:relative;overflow-x:hidden;
+}
+
+.bg-canvas{
+  position:fixed;inset:0;z-index:0;
+  background:
+    radial-gradient(ellipse 50% 60% at 5% 95%,rgba(201,168,76,0.07) 0%,transparent 60%),
+    radial-gradient(ellipse 40% 50% at 95% 5%,rgba(30,58,86,0.4) 0%,transparent 60%),
+    var(--ink);
+}
+.bg-lines{
+  position:fixed;inset:0;z-index:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.015) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,0.015) 1px,transparent 1px);
+  background-size:80px 80px;
+  mask-image:radial-gradient(ellipse 80% 80% at 50% 50%,black,transparent);
+}
+
+/* ── Left panel ── */
+.panel-left{
+  flex:1;position:relative;z-index:1;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  padding:60px 80px;
+  border-right:1px solid var(--border);
+  overflow:hidden;
+}
+
+.brand-block{text-align:center;margin-bottom:56px}
+.brand{
+  font-family:'Cormorant Garamond',serif;
+  font-size:60px;font-weight:700;color:#fff;letter-spacing:-2px;line-height:1;
+}
+.brand em{color:var(--gold);font-style:normal}
+.brand-tagline{
+  font-size:11px;color:var(--muted);letter-spacing:3px;
+  text-transform:uppercase;margin-top:8px;
+}
+
+/* Decorative justice scales illustration */
+.illustration{
+  width:220px;height:220px;position:relative;margin-bottom:48px;
+}
+.ill-circle{
+  position:absolute;border-radius:50%;
+  border:1px solid rgba(201,168,76,0.15);
+  top:50%;left:50%;transform:translate(-50%,-50%);
+}
+.c1{width:220px;height:220px}
+.c2{width:160px;height:160px;border-color:rgba(201,168,76,0.1)}
+.c3{width:100px;height:100px;background:rgba(201,168,76,0.04)}
+
+.ill-svg{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  animation:float2 4.5s ease-in-out infinite;
+}
+@keyframes float2{0%,100%{transform:translate(-50%,-50%) translateY(0)}50%{transform:translate(-50%,-50%) translateY(-8px)}}
+
+/* Benefit list */
+.benefits{width:100%;max-width:380px}
+.benefit{
+  display:flex;align-items:flex-start;gap:16px;
+  padding:16px 0;
+  border-bottom:1px solid rgba(255,255,255,0.04);
+}
+.benefit:last-child{border-bottom:none}
+.benefit-ico{
+  width:40px;height:40px;flex-shrink:0;
+  background:rgba(201,168,76,0.08);
+  border:1px solid rgba(201,168,76,0.15);
+  border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;
+}
+.benefit-txt strong{display:block;font-size:13px;font-weight:600;color:#fff;margin-bottom:2px}
+.benefit-txt span{font-size:12px;color:var(--muted);line-height:1.4}
+
+/* ── Right panel ── */
+.panel-right{
+  width:520px;flex-shrink:0;
+  background:linear-gradient(180deg,#0d1929 0%,#0a1520 100%);
+  position:relative;z-index:1;
+  display:flex;flex-direction:column;justify-content:center;
+  padding:48px 48px;
+  overflow-y:auto;
+}
+.panel-right::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,transparent,var(--gold),var(--gold2),var(--gold),transparent);
+}
+
+.auth-eyebrow{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--gold);margin-bottom:8px}
+.auth-title{font-family:'Cormorant Garamond',serif;font-size:36px;font-weight:600;color:#fff;margin-bottom:4px}
+.auth-sub{font-size:13px;color:var(--muted);margin-bottom:28px}
+
+.alert{
+  padding:11px 16px;border-radius:10px;font-size:13px;
+  margin-bottom:16px;display:none;
+  animation:slideIn 0.25s ease;
+}
+@keyframes slideIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+.alert-error{background:rgba(224,91,91,0.1);border:1px solid rgba(224,91,91,0.3);color:#fca5a5}
+.alert-success{background:rgba(74,222,128,0.08);border:1px solid rgba(74,222,128,0.25);color:#86efac}
+
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-group{margin-bottom:16px}
+.form-label{
+  display:block;font-size:10px;font-weight:600;
+  color:rgba(255,255,255,0.4);letter-spacing:1.5px;
+  text-transform:uppercase;margin-bottom:7px;
+}
+.input-wrap{position:relative}
+.input-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:14px;pointer-events:none}
+.form-input,.form-select{
+  width:100%;padding:12px 13px 12px 40px;
+  border:1.5px solid rgba(255,255,255,0.08);
+  border-radius:10px;
+  font-family:'Outfit',sans-serif;font-size:13.5px;
+  color:#fff;background:rgba(255,255,255,0.04);
+  outline:none;transition:all 0.2s;
+}
+.form-select{padding-left:13px;cursor:pointer;appearance:none}
+.form-input::placeholder{color:rgba(255,255,255,0.18)}
+.form-input:focus,.form-select:focus{
+  border-color:var(--gold);
+  background:rgba(201,168,76,0.05);
+  box-shadow:0 0 0 3px rgba(201,168,76,0.1);
+}
+.form-select option{background:#0d1929;color:#fff}
+
+/* Password strength */
+.pw-strength{margin-top:6px;height:3px;border-radius:2px;background:rgba(255,255,255,0.08);overflow:hidden}
+.pw-bar{height:100%;width:0;transition:width 0.3s,background 0.3s;border-radius:2px}
+
+.terms{
+  display:flex;align-items:flex-start;gap:10px;
+  margin-bottom:20px;font-size:12px;color:var(--muted);line-height:1.5;
+}
+.terms input{margin-top:2px;flex-shrink:0;accent-color:var(--gold)}
+.terms a{color:var(--gold2);text-decoration:none}
+
+.btn-signup{
+  width:100%;padding:15px;border:none;border-radius:10px;
+  background:linear-gradient(135deg,var(--steel),var(--steel2));
+  color:#fff;font-family:'Outfit',sans-serif;
+  font-size:14px;font-weight:600;letter-spacing:0.5px;
+  cursor:pointer;position:relative;overflow:hidden;
+  transition:all 0.2s;
+  border:1px solid rgba(201,168,76,0.2);
+}
+.btn-signup:hover{
+  background:linear-gradient(135deg,var(--steel2),#35659e);
+  box-shadow:0 8px 24px rgba(0,0,0,0.4),0 0 0 1px rgba(201,168,76,0.3);
+  transform:translateY(-1px);
+}
+.btn-signup:disabled{opacity:0.6;cursor:not-allowed;transform:none}
+.btn-shimmer{
+  position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.08),transparent);
+  transform:translateX(-100%);transition:transform 0.5s;
+}
+.btn-signup:hover .btn-shimmer{transform:translateX(100%)}
+
+.divider{display:flex;align-items:center;gap:12px;margin:20px 0;font-size:12px;color:rgba(255,255,255,0.15)}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:rgba(255,255,255,0.07)}
+
+.login-cta{text-align:center;font-size:13px;color:var(--muted)}
+.login-cta a{color:var(--gold2);font-weight:500;text-decoration:none;transition:color 0.2s}
+.login-cta a:hover{color:var(--gold)}
+
+.spinner{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,0.2);border-top-color:white;border-radius:50%;animation:spin 0.7s linear infinite;margin-right:8px;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+@media(max-width:960px){.panel-left{display:none}.panel-right{width:100%}}
+</style>
+</head>
+<body>
+<div class="bg-canvas"></div>
+<div class="bg-lines"></div>
+
+<!-- ── LEFT ── -->
+<div class="panel-left">
+  <div class="brand-block">
+    <div class="brand">Nyaya<em>RAG</em></div>
+    <div class="brand-tagline">Indian Legal Intelligence Platform</div>
+  </div>
+
+  <div class="illustration">
+    <div class="ill-circle c1"></div>
+    <div class="ill-circle c2"></div>
+    <div class="ill-circle c3"></div>
+    <svg class="ill-svg" width="80" height="80" viewBox="0 0 80 80" fill="none">
+      <line x1="40" y1="10" x2="40" y2="70" stroke="#c9a84c" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="16" y1="26" x2="64" y2="26" stroke="#c9a84c" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="22" cy="44" r="10" stroke="#c9a84c" stroke-width="1.5" fill="rgba(201,168,76,0.12)"/>
+      <circle cx="58" cy="44" r="10" stroke="#c9a84c" stroke-width="1.5" fill="rgba(201,168,76,0.12)"/>
+      <line x1="22" y1="26" x2="22" y2="34" stroke="#c9a84c" stroke-width="1.5"/>
+      <line x1="58" y1="26" x2="58" y2="34" stroke="#c9a84c" stroke-width="1.5"/>
+      <line x1="32" y1="70" x2="48" y2="70" stroke="#c9a84c" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>
+  </div>
+
+  <div class="benefits">
+    <div class="benefit">
+      <div class="benefit-ico">⚡</div>
+      <div class="benefit-txt">
+        <strong>Groq-Powered Responses</strong>
+        <span>Ultra-fast LLM inference with llama-3 for real-time legal answers</span>
+      </div>
+    </div>
+    <div class="benefit">
+      <div class="benefit-ico">🔐</div>
+      <div class="benefit-txt">
+        <strong>Supabase Backend</strong>
+        <span>Your queries, history and profile stored securely with row-level security</span>
+      </div>
+    </div>
+    <div class="benefit">
+      <div class="benefit-ico">📚</div>
+      <div class="benefit-txt">
+        <strong>Citation-Backed Answers</strong>
+        <span>Every response grounded in IPC, POCSO, CrPC & BNS 2023</span>
+      </div>
+    </div>
+    <div class="benefit">
+      <div class="benefit-ico">🌐</div>
+      <div class="benefit-txt">
+        <strong>Multilingual Access</strong>
+        <span>Query in English, Hindi or Tamil — for every Indian</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── RIGHT ── -->
+<div class="panel-right">
+  <div class="auth-eyebrow">Join NyayaRAG</div>
+  <div class="auth-title">Create Account</div>
+  <div class="auth-sub">Legal clarity for every Indian</div>
+
+  <div class="alert alert-error" id="errMsg"></div>
+  <div class="alert alert-success" id="okMsg"></div>
+
+  <div class="form-row">
+    <div class="form-group">
+      <label class="form-label">First Name</label>
+      <div class="input-wrap">
+        <span class="input-icon">👤</span>
+        <input type="text" class="form-input" id="firstName" placeholder="Arjun">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Last Name</label>
+      <div class="input-wrap">
+        <span class="input-icon">👤</span>
+        <input type="text" class="form-input" id="lastName" placeholder="Sharma">
+      </div>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label class="form-label">Email Address</label>
+    <div class="input-wrap">
+      <span class="input-icon">✉️</span>
+      <input type="email" class="form-input" id="email" placeholder="arjun@lawchambers.in">
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label class="form-label">Professional Role</label>
+    <select class="form-select" id="role">
+      <option value="">Select your role…</option>
+      <option value="advocate">Advocate / Lawyer</option>
+      <option value="police">Police Officer (IPS/IAS)</option>
+      <option value="judicial">Judicial Officer</option>
+      <option value="student">Law Student</option>
+      <option value="ngo">NGO / Legal Aid Worker</option>
+      <option value="citizen">Citizen / Self-Represented</option>
+      <option value="researcher">Researcher / Academician</option>
+    </select>
+  </div>
+
+  <div class="form-row">
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <div class="input-wrap">
+        <span class="input-icon">🔒</span>
+        <input type="password" class="form-input" id="password" placeholder="••••••••" oninput="checkStrength(this.value)">
+      </div>
+      <div class="pw-strength"><div class="pw-bar" id="pwBar"></div></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Confirm</label>
+      <div class="input-wrap">
+        <span class="input-icon">🔒</span>
+        <input type="password" class="form-input" id="confirmPass" placeholder="••••••••">
+      </div>
+    </div>
+  </div>
+
+  <div class="terms">
+    <input type="checkbox" id="terms">
+    <label for="terms">I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>. I understand responses are AI-generated and should be verified with a qualified advocate.</label>
+  </div>
+
+  <button class="btn-signup" id="signupBtn" onclick="handleSignup()">
+    <div class="btn-shimmer"></div>
+    Create My Account
+  </button>
+
+  <div class="divider">OR</div>
+  <div class="login-cta">Already have an account? <a href="login.html">Sign in →</a></div>
+</div>
+
+<script>
+const { createClient } = supabase;
+const sb = createClient(CONFIG.supabase.url, CONFIG.supabase.anonKey);
+
+function checkStrength(pw) {
+  const bar = document.getElementById('pwBar');
+  let score = 0;
+  if (pw.length >= 8)  score += 25;
+  if (/[A-Z]/.test(pw)) score += 25;
+  if (/[0-9]/.test(pw)) score += 25;
+  if (/[^A-Za-z0-9]/.test(pw)) score += 25;
+  bar.style.width  = score + '%';
+  bar.style.background = score <= 25 ? '#e05b5b' : score <= 50 ? '#f59e0b' : score <= 75 ? '#3b82f6' : '#4ade80';
+}
+
+async function handleSignup() {
+  const firstName   = document.getElementById('firstName').value.trim();
+  const lastName    = document.getElementById('lastName').value.trim();
+  const email       = document.getElementById('email').value.trim();
+  const role        = document.getElementById('role').value;
+  const password    = document.getElementById('password').value;
+  const confirmPass = document.getElementById('confirmPass').value;
+  const terms       = document.getElementById('terms').checked;
+  const btn         = document.getElementById('signupBtn');
+
+  document.getElementById('errMsg').style.display = 'none';
+  document.getElementById('okMsg').style.display  = 'none';
+
+  if (!firstName || !email || !password || !role) { showErr('Please fill all required fields.'); return; }
+  if (password !== confirmPass) { showErr('Passwords do not match.'); return; }
+  if (password.length < 8) { showErr('Password must be at least 8 characters.'); return; }
+  if (!terms) { showErr('Please accept the Terms of Service.'); return; }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Creating Account…';
+
+  try {
+    if (CONFIG.supabase.url && CONFIG.supabase.url !== 'https://your-project.supabase.co') {
+      // ── Real Supabase signup ──
+      const { data, error } = await sb.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { full_name: `${firstName} ${lastName}`, role }
+        }
+      });
+      if (error) throw error;
+
+      // Insert into profiles table
+      if (data.user) {
+        await sb.from('profiles').upsert({
+          id:         data.user.id,
+          full_name:  `${firstName} ${lastName}`,
+          email,
+          role,
+          created_at: new Date().toISOString(),
+        });
+      }
+    }
+
+    // Store locally for immediate session
+    localStorage.setItem('nyaya_user', JSON.stringify({
+      email,
+      name: firstName,
+      role,
+    }));
+
+    document.getElementById('okMsg').textContent = '✓ Account created! Redirecting…';
+    document.getElementById('okMsg').style.display = 'block';
+    setTimeout(() => { window.location.href = 'index.html'; }, 1500);
+
+  } catch (err) {
+    showErr(err.message || 'Signup failed. Please try again.');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<div class="btn-shimmer"></div>Create My Account';
+  }
+}
+
+function showErr(msg) {
+  const el = document.getElementById('errMsg');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+</script>
+</body>
+</html>
